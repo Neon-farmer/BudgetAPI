@@ -1,10 +1,12 @@
-﻿using BudgetApi.Services;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Identity.Web.Resource;
+﻿using BudgetApi.Entities;
+using BudgetApi.Middleware;
 using BudgetApi.Models;
 using BudgetApi.Services;
+using BudgetApi.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using Microsoft.Identity.Web.Resource;
 
 namespace BudgetApi.Controllers
 {
@@ -18,49 +20,65 @@ namespace BudgetApi.Controllers
         private readonly AuthorizationService _authService;
         private readonly PlanService _planService;
         private readonly ILogger<BudgetController> _logger;
+        private readonly UserService _userService;
 
         public BudgetController(
             BudgetService budgetService, 
             AuthorizationService authorizationService, 
             PlanService planService,
+            UserService userService,
             ILogger<BudgetController> logger)
         {
             _budgetService = budgetService;
             _authService = authorizationService;
             _planService = planService;
+            _userService = userService;
             _logger = logger;
         }
 
-        [HttpGet("")] //GET
+        [HttpGet("")]
         public async Task<IActionResult> GetBudget()
         {
-            
-            var userId = User.FindFirst("sub")?.Value
-             ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-            if (string.IsNullOrEmpty(userId))
+            var userContext = HttpContext.Items["UserContext"] as UserContext;
+            if (userContext == null)
                 return Unauthorized();
-            var budget = await _budgetService.GetBudgetByUserIdAsync(userId);
+
+            var budget = await _budgetService.GetByUserAzureAdIdAsync(userContext.AzureAdUserId);
             if (budget == null)
                 return NotFound();
 
             return Ok(budget);
         }
 
-        //[HttpPost("")]
-        //public async Task<IActionResult> GetOrCreateBudget()
-        //{
-        //    var userId = User.FindFirst("sub")?.Value;
-        //    var email = User.FindFirst("upn")?.Value;
+        [HttpPost("")]
+        public async Task<IActionResult> CreateBudget()
+        {
+            var userContext = HttpContext.Items["UserContext"] as UserContext;
+            if (userContext == null)
+                return Unauthorized();
 
-        //    if (string.IsNullOrEmpty(userId))
-        //    {
-        //        return BadRequest("Invalid token: Missing required claims");
-        //    }
+            // Handling user creation here for now
+            try
+            {
+                await _userService.GetOrCreateUserAsync(userContext.AzureAdUserId, userContext.Email, userContext.Username);
+            }
+            catch (Exception ex)
+            {
+                return Unauthorized();
+            }
 
-        //    var user = await _budgetService.GetOrCreateBudgetByUserIDAsync(userId);
+            Budget? budget;
+            try
+            {
+                budget = await _budgetService.CreateByUserAzureAdIdAsync(userContext.AzureAdUserId);
+            }
+            catch (Exception ex)
+            {
+                return Unauthorized();
+            }
 
-        //    return Ok(user);
-        //}
+            return Ok(budget);
+        }
 
         [HttpPost("allocate-income")]
         public async Task<IActionResult> AllocateIncome([FromBody] AllocateIncomeDto dto)

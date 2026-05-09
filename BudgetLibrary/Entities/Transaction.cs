@@ -9,6 +9,16 @@ namespace BudgetApi.Entities
 {
     public class Transaction
     {
+        public Transaction() { }
+
+        public Transaction(int budgetId, int envelopeId, decimal amount, string notes = "")
+        {
+            BudgetId = budgetId;
+            EnvelopeId = envelopeId;
+            Amount = amount;
+            Notes = notes;
+        }
+
         public int Id { get; set; }
         public int BudgetId { get; set; }
         [JsonIgnore]

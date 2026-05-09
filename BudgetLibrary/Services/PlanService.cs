@@ -69,9 +69,9 @@ namespace BudgetApi.Services
             }
 
             // Handle tithe first if enabled
-            if (budget.TitheFeatureEnabled && budget.TitheEnvelopeId.HasValue && budget.TithePercentage > 0)
+            if (budget.TitheFeatureEnabled && budget.TitheEnvelopeId.HasValue && budget.TithePercentage.HasValue && budget.TithePercentage.Value > 0)
             {
-                var titheAmount = incomeAmount * (budget.TithePercentage / 100m);
+                var titheAmount = incomeAmount * (budget.TithePercentage.Value / 100m);
                 if (titheAmount > 0)
                 {
                     var titheTransaction = await CreateAllocationTransaction(
@@ -79,9 +79,9 @@ namespace BudgetApi.Services
                         budgetId,
                         budget.TitheEnvelopeId.Value,
                         titheAmount,
-                        $"Tithe allocation: {notes}",
+                        $"Tithe allocation",
                         date);
-            
+
                     transactions.Add(titheTransaction);
                     remainingAmount -= titheAmount;
                 }
@@ -103,7 +103,7 @@ namespace BudgetApi.Services
                         budgetId,
                         budget.DefaultEnvelopeId,
                         remainingAmount,
-                        $"Default allocation: {notes}",
+                        $"Default allocation",
                         date);
             
                     transactions.Add(defaultTransaction);
@@ -129,7 +129,7 @@ namespace BudgetApi.Services
                         budgetId,
                         plan.EnvelopeId,
                         allocation,
-                        $"Plan allocation - {plan.Name}: {notes}",
+                        $"Planned allocation",
                         date);
             
                     transactions.Add(transaction);
@@ -148,7 +148,7 @@ namespace BudgetApi.Services
                     budgetId,
                     budget.DefaultEnvelopeId,
                     remainingAmount,
-                    $"Excess to default: {notes}",
+                    $"Default Allocation",
                     date);
         
                 transactions.Add(defaultTransaction);

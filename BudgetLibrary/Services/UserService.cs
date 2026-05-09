@@ -16,6 +16,12 @@ namespace BudgetApi.Services
         {
             return await _userRepository.GetByIdAsync(userId);
         }
+
+        public async Task<User> GetByAzureAdUserIdAsync(string azureAdUserId)
+        {
+            return await _userRepository.GetByAzureAdUserIdAsync(azureAdUserId);
+        }
+
         public async Task<User> GetOrCreateUserAsync(string azureAdUserId, string email, string username)
         {
             var user = await _userRepository.GetByAzureAdUserIdAsync(azureAdUserId);
