@@ -97,3 +97,4 @@ bld/
 PublishProfiles/
 *.pubxml
 *.pubxml.user
+/BudgetApi/appsettings.Production.json
